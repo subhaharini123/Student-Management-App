@@ -1,52 +1,66 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import axios from 'axios'
 import './App.css'
 
 import StudentForm from './components/StudentForm'
 import SearchBar from './components/SearchBar'
 
+const API_URL = 'http://localhost:5000/api/students'
+
 function App() {
-
-  const [students, setStudents] = useState([
-    {
-      id: 1,
-      name: 'Arun Kumar',
-      regNo: '2024001',
-      department: 'CSE',
-      year: '3rd Year',
-      email: 'arun@gmail.com'
-    },
-    {
-      id: 2,
-      name: 'Priya',
-      regNo: '2024002',
-      department: 'IT',
-      year: '2nd Year',
-      email: 'priya@gmail.com'
-    }
-  ])
-
+  const [students, setStudents] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
 
-  function addStudent(newStudent) {
-    setStudents(prev => [...prev, newStudent])
+  // Get students from backend
+  async function fetchStudents(search = searchTerm) {
+    try {
+      const response = await axios.get(API_URL, {
+        params: { search }
+      })
+
+      setStudents(response.data)
+    } catch (error) {
+      console.error('Error fetching students:', error)
+      alert('Unable to load students. Check whether backend is running.')
+    }
+  }
+
+  useEffect(() => {
+    fetchStudents(searchTerm)
+  }, [searchTerm])
+
+  // Add student
+  async function addStudent(newStudent) {
+    try {
+      await axios.post(API_URL, newStudent)
+      alert('Student added successfully!')
+      fetchStudents()
+    } catch (error) {
+      console.error('Error adding student:', error)
+      alert(error.response?.data?.message || 'Unable to add student!')
+    }
   }
 
   // Delete student
-  function deleteStudent(id) {
+  async function deleteStudent(id) {
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this student?'
     )
 
-    if (confirmDelete) {
-      setStudents(prev =>
-        prev.filter(student => student.id !== id)
-      )
+    if (!confirmDelete) return
+
+    try {
+      await axios.delete(`${API_URL}/${id}`)
+      alert('Student deleted successfully!')
+      fetchStudents()
+    } catch (error) {
+      console.error('Error deleting student:', error)
+      alert('Unable to delete student!')
     }
   }
 
   // Edit student
-  function editStudent(student) {
-
+  async function editStudent(student) {
     const name = window.prompt('Enter Student Name:', student.name)
     if (name === null) return
 
@@ -64,35 +78,34 @@ function App() {
     const year = window.prompt('Enter Year:', student.year)
     if (year === null) return
 
-    if (!name.trim() || !regNo.trim() || !email.trim() ||
-        !department.trim() || !year.trim()) {
+    if (
+      !name.trim() ||
+      !regNo.trim() ||
+      !email.trim() ||
+      !department.trim() ||
+      !year.trim()
+    ) {
       alert('All fields are required!')
       return
     }
 
     const updatedStudent = {
-      id: student.id,
-      name,
-      regNo,
-      email,
-      department,
-      year
+      name: name.trim(),
+      regNo: regNo.trim(),
+      email: email.trim(),
+      department: department.trim(),
+      year: year.trim()
     }
 
-    setStudents(prev =>
-      prev.map(item =>
-        item.id === student.id ? updatedStudent : item
-      )
-    )
-
-    alert('Student updated successfully!')
+    try {
+      await axios.put(`${API_URL}/${student.id}`, updatedStudent)
+      alert('Student updated successfully!')
+      fetchStudents()
+    } catch (error) {
+      console.error('Error updating student:', error)
+      alert('Unable to update student!')
+    }
   }
-
-  // Search student
-  const filteredStudents = students.filter(student =>
-    student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.regNo.toLowerCase().includes(searchTerm.toLowerCase())
-  )
 
   return (
     <div className="dashboard">
@@ -133,9 +146,9 @@ function App() {
         </section>
 
         <StudentForm
-  onAddStudent={addStudent}
-  existingStudents={students}
-/>
+          onAddStudent={addStudent}
+          existingStudents={students}
+        />
 
         <section className="student-section">
 
@@ -161,11 +174,9 @@ function App() {
               </thead>
 
               <tbody>
-
-                {filteredStudents.length > 0 ? (
-                  filteredStudents.map(student => (
+                {students.length > 0 ? (
+                  students.map(student => (
                     <tr key={student.id}>
-
                       <td>{student.name}</td>
                       <td>{student.regNo}</td>
                       <td>{student.department}</td>
@@ -187,7 +198,6 @@ function App() {
                           Delete
                         </button>
                       </td>
-
                     </tr>
                   ))
                 ) : (
@@ -195,7 +205,6 @@ function App() {
                     <td colSpan="6">No students found!</td>
                   </tr>
                 )}
-
               </tbody>
 
             </table>
