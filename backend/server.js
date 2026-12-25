@@ -16,7 +16,9 @@ const db = mysql.createConnection({
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     port: process.env.DB_PORT,
-    ssl:{}
+    ssl:{
+        ca: process.env.DB_SSL_CA
+    }
 });
 
 db.connect((err) => {
