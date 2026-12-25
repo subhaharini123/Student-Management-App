@@ -5,7 +5,7 @@ import './App.css'
 import StudentForm from './components/StudentForm'
 import SearchBar from './components/SearchBar'
 
-const API_URL = 'http://localhost:5000/api/students'
+const API_URL = 'https://student-management-backend-lzmm.onrender.com/api/students';
 
 function App() {
   const [students, setStudents] = useState([])
